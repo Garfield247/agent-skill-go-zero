@@ -2,7 +2,7 @@
 name: go-zero-development
 description: >-
   Go 与 go-zero 高性能微服务开发规范技能。当项目含 go-zero 依赖或任务涉及 *.api/*.proto 契约、goctl/Makefile 生成、Handler/Logic/SvcCtx/Model 开发时自动激活。
-  涵盖 goctl 契约生成边界与 Makefile 强制门禁、API / gRPC RPC 设计、
+  涵盖 goctl 契约生成边界与 Makefile 强制门禁、API 强类型与全字段行内注释、
   Handler / Logic / ServiceContext / Model 四层分层职责、
   GORM / MySQL 数据库与按月分表自愈、Redis 缓存与 Lua 分布式锁、
   Goroutine Panic 拦截并发安全、异步批处理 Worker 与长连接网关、
@@ -27,15 +27,15 @@ description: >-
    - 手写 `logic.go` / `model.go` 遵循：**尽量 500 行内**（健康区） ➔ **超 1000 行酌情拆分**（剥离子流程/状态机至 Helper 或子服务） ➔ **超 1500 行强制拆分**（绝对熔断红线）；自动生成文件与 `*_test.go` 豁免；单 API 接口 1:1 对应独立 Logic 文件。
 4. 🚨 **包名遮蔽防范与公共契约归拢 (`pkg/schema`)**：
    - `goctl` 生成的 DTO 专属收敛于 `internal/types`；跨模块通用契约（分页 `PageReq`/`PageResult[T]`、通用值对象）**严禁命名为 `pkg/types`**（防别名遮蔽），统一收敛至 **`pkg/schema/`**（协议流收敛至 `pkg/protocol/`）。
-5. 🚨 **契约与数据库 JSON 强类型铁律 (No-Raw-Map & No-Fake-String-JSON)**：
-   - `.api` 结构体中**严禁使用 `map[string]any` 或用 `string` 伪装 JSON**；多态子字段采用可选嵌套结构体或 `json.RawMessage` 二次强类型反序列化；
-   - 严禁 `fmt.Sprintf` 拼接 JSON；MySQL JSON 列必须通过具名结构体实现 `sql.Scanner / driver.Valuer` 或 `datatypes.JSONType[T]` 映射。
+5. 🚨 **契约强类型与全字段行内注释铁律 (Strong-Typed & Full-Inline-Comment)**：
+   - `.api` 出入参结构体**每一个具名字段行尾必须携带 `// 中文含义` 行内注释**（状态/枚举必列全取值映射，时间/金额注明格式或量纲），所有路由必配 `@doc`；
+   - **严禁使用 `map[string]any` 或用 `string` 伪装 JSON**；多态子字段采用可选嵌套结构体或 `json.RawMessage` 二次强类型反序列化；MySQL JSON 列强制通过具名结构体 `Scanner/Valuer` 或 `datatypes.JSONType[T]` 映射（禁 `fmt.Sprintf` 拼 JSON）。
 
 ---
 
 ## 2. 标准开发工作流 (Standard Workflow)
 
-1. **改契约**：在 `.api` 或 `.proto` 中定义强类型路由与出入参结构体（64 位雪花 ID 显式声明 `json:",string"`）；
+1. **改契约**：在 `.api` 或 `.proto` 定义强类型路由与出入参（64 位雪花 ID 加 `json:",string"`，`.api` 逐字段强制行尾 `// 中文与枚举注释`）；
 2. **生代码**：运行 `make <target>` 更新 Handler、Types 与路由绑定，执行 `git diff` 确认生成无误；
 3. **写业务**：在 `internal/logic/` 填充业务逻辑，落实错误 `%w` 包装、零吞异常与并发 `threading.GoSafe` 保护；
 4. **跑检验**：执行 `go test -v ./internal/logic/...` 获取 Exit Code = 0 铁证。
@@ -48,7 +48,7 @@ description: >-
 
 | 领域模块 | 参考子文档 | 核心涵盖规范 |
 | :--- | :--- | :--- |
-| **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、统一响应体与业务错误码体系<br>• 禁裸 Map 与假 String JSON（多态可选嵌套与 `json:",string"`） |
+| **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、统一响应体与业务错误码体系<br>• 禁裸 Map 与假 String JSON、全字段强制行尾注释与 `json:",string"` |
 | **数据库与持久化** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • GORM 零值陷阱、事务闭包与 JSON 列 Scanner/Valuer 强类型<br>• 按月分表冷启动自愈、软删除唯一键冲突原子复活 |
 | **高并发缓存与分布式锁** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • 环境感知 Key 命名空间 (`env:service:biz:id`) 与强 TTL<br>• UUID + Lua 脚本原子安全分布式锁标准 |
 | **异步 Worker 与长连接网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 批量异步削峰双触发刷盘与 Redis ZSet 定时巡检<br>• 单调递增 SeqID 发号器与客户端 3 步 ACK 闭环 |

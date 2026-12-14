@@ -47,9 +47,12 @@ httpx.SetErrorHandlerCtx(func(ctx context.Context, err error) (int, any) {
 - **禁跨 Logic**：严禁在 `Logic A` 中实例化调用 `Logic B`；共享逻辑下沉至 `pkg/domain/`、Model 扩展或 `ServiceContext`。
 - **禁 `pkg/types` 反模式**：`goctl` 生成的 DTO 位于 `internal/types`；跨服务通用模型（如 `PageReq`/`PageResult[T]`）**强制归拢至 `pkg/schema/`**（异步事件归拢至 `pkg/protocol/`），彻底规避 `pkgtypes` 包名遮蔽。
 
-### 4.2 🚨 契约禁裸 Map / 禁 String 伪装 JSON / 强制全字段注释
+### 4.2 🚨 契约禁裸 Map / 禁 String 伪装 JSON / 强制逐字段行内注释
 - **禁裸 Map 与假 JSON**：`.api` 中严禁声明 `map[string]any` 或用 `string` 接收/返回 JSON 字符串逃避强类型；
-- **强制全注释**：所有路由必须配 `@doc(summary: "...")`，所有结构体字段必须逐行标注中文含义与枚举取值说明；
+- **强制逐字段行尾注释（受 `PreToolUse` 门禁刚性拦截）**：所有路由必须配 `@doc`，出入参结构体的**每一个具名字段必须在同一行末尾附带 `// 中文说明`**（严禁以“字段名自明”为由省略导致 Swagger/Apipost 接口字典空白；单标识符匿名内嵌组合如 `PageReq` 自动豁免）：
+  1. **常规字段**：写明准确业务含义（如 ``Title string `json:"title"` // 群发任务名称``）；
+  2. **枚举/状态/布尔字段**：列全所有取值映射（如 ``Status uint8 `json:"status"` // 状态: 0停用 1启用``）；
+  3. **时间/金额/时长字段**：注明标准格式或量纲单位（如 ``ExecuteAt string `json:"execute_at"` // 执行时间(YYYY-MM-DD HH:MM:SS)``、``Amount int64 `json:"amount"` // 实付金额(单位:分)``）。
 - **多态子字段两大标准范式**：
   - **方案 A（推荐：扁平化可选嵌套结构体指针）**：
     ```api
