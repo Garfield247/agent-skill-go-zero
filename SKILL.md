@@ -21,7 +21,7 @@ description: >-
    - 严格遵循 `Handler -> Logic -> ServiceContext -> Model` 单向依赖：Handler 只做反序列化与统一响应（禁含业务逻辑/直连 DB）；Logic 编排核心业务（禁定义包级全局可变状态，统一经 `l.svcCtx` 获取单例依赖）；ServiceContext 仅在启动期初始化一次连接池；Model 负责持久化与防注入。
 2. 🚨 **Makefile 契约生成强制门禁与生成代码只读 (Makefile Gate)**：
    - **严禁在终端直接执行裸 `goctl` 命令**（防手敲参数不一致产生破坏性覆盖）；
-   - 先探测仓库根目录 `Makefile`（`grep -E '^(api|rpc|gen)' Makefile`），强制通过 `make <target>`（如 `make gen-api`）生成；仅当无 Makefile 时才允许汇报完整参数后降级调用 `goctl`；
+   - 先探测仓库根目录 `Makefile`（立项强制内置 `./template/api/handler.tpl` 并在 `Makefile` 绑定 `-home ./template --style go_zero`），强制通过 `make <target>`（如 `make gen-api`）生成；仅当无 Makefile 时才允许汇报完整参数后降级调用 `goctl`；
    - 自动生成的 Handler / Types / Routes / `*_gen.go` / `*.pb.go` **一律视为只读（Read-Only）**，严禁手动篡改。
 3. 🚨 **防上帝文件三级规模梯度 (Anti-God-Files)**：
    - 手写 `logic.go` / `model.go` 遵循：**尽量 500 行内**（健康区） ➔ **超 1000 行酌情拆分**（剥离子流程/状态机至 Helper 或子服务） ➔ **超 1500 行强制拆分**（绝对熔断红线）；自动生成文件与 `*_test.go` 豁免；单 API 接口 1:1 对应独立 Logic 文件。
@@ -48,7 +48,7 @@ description: >-
 
 | 领域模块 | 参考子文档 | 核心涵盖规范 |
 | :--- | :--- | :--- |
-| **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、统一响应体与业务错误码体系<br>• 禁裸 Map 与假 String JSON、全字段强制行尾注释与 `json:",string"` |
+| **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、自适应响应信封与禁 `.api` Resp 套娃红线<br>• 禁裸 Map 与假 String JSON、全字段强制行尾注释与 `json:",string"` |
 | **数据库与持久化** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • GORM 零值陷阱、事务闭包与 JSON 列 Scanner/Valuer 强类型<br>• 按月分表冷启动自愈、软删除唯一键冲突原子复活 |
 | **高并发缓存与分布式锁** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • 环境感知 Key 命名空间 (`redisx`)、多租户隔离与强 TTL<br>• Hash 强类型结构体门面 (`HashStore`/防零值覆写) 与 Lua 锁 |
 | **异步 Worker 与长连接网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 批量异步削峰双触发刷盘与 Redis ZSet 定时巡检<br>• 单调递增 SeqID 发号器与客户端 3 步 ACK 闭环 |
@@ -56,3 +56,4 @@ description: >-
 | **日志排障与 DevOps 交付** | [06_logging_and_devops.md](references/06_logging_and_devops.md) | • 全链路 TraceID 透传与 5 大物理日志分流<br>• 多阶段瘦身 Dockerfile 与 K8s 容器优雅停机 |
 | **调优武器库与交付基准** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race、协程泄漏、慢查与死锁诊断<br>• AI 常见避坑清单与交付完成定义 (DoD) |
 | **领域枚举与零值安全** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • 存储数值/内存强类型/外层语义 string 三层映射<br>• JSON/SQL/Redis Hash 三栖序列化与零值安全七件套 |
+| **错误封装与立项模板** | [09_errorx_xhttp_and_templates.md](references/09_errorx_xhttp_and_templates.md) | • `pkg/errorx` + `pkg/xhttp` 白名单脱敏与自适应成功码 (`200`/`0`)<br>• 立项 `./template/api/handler.tpl` 自主托管与协议解耦 |

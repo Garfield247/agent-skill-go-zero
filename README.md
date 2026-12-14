@@ -13,9 +13,9 @@
    - `Logic`：纯业务编排，日志全链路携带 `ctx context.Context`。
    - `ServiceContext`：资源持有层（DB、Redis、RPC 客户端依赖注入）。
    - `Model`：数据持久层，扩展方法分离至单独扩展文件。
-3. **统一响应与错误码体系**：
-   - 标准统一响应体：`{"code": 0, "msg": "ok", "data": ...}`。
-   - 错误码遵循主流五位分段语义（`1xxxx` 通用错误、`2xxxx` 用户认证、`3xxxx` 业务参数校验、`5xxxx` 外部与系统故障）。
+3. **统一响应信封、白名单脱敏与立项 Template 托管**：
+   - 标准响应信封：`pkg/xhttp.BaseResponse[T]`（HTTP 200 + `{"code": <200|0>, "msg": "success", "data": ..., "request_id": "..."}`，自适应项目 `errorx.CodeSuccess` 定义）。
+   - `errors.As` 白名单脱敏：仅显式 `*errorx.BusinessError` 透出业务提示，底层原生异常统一记堆栈日志并掩码输出；立项强制内置 `./template/api/handler.tpl` 并在 `Makefile` 绑定 `-home ./template --style go_zero`，杜绝 `.api` Resp 套娃。
 4. **并发安全与 Panic 拦截红线**：所有新启动的 Goroutine 必须显式捕获 `recover()`，严禁未捕获 panic 击垮主进程。
 5. **多环境隔离、强类型 Hash 门面与分布式锁治理**：Redis Key 统一由 `redisx` 具名函数按 `{project}:[{env}:]{module}:{object}:[{tenant_id}:]{id}` 组装；Redis Hash 强制采用 `pkg/schema` 强类型实体 + `HashStore` 读写分离三模态（防全量 `HSet` 零值覆写与 `HGetAll` 空键陷阱）及 UUID + Lua 原子分布式锁。
 

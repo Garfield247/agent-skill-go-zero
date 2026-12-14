@@ -27,17 +27,11 @@ app/{service}/
 
 ---
 
-## 3. 统一响应与分段错误码体系
+## 3. 统一响应信封、自适应状态码与契约禁套娃红线
 
-- **标准响应体**：`{ "code": 0, "msg": "ok", "data": { "page": 1, "page_size": 20, "total": 95, "list": [] } }`（无数据时 `list` 必须返回空切片 `[]`，禁 `null`）。
-- **错误码与脱敏**：统一 HTTP 200 + 业务 Code（`0` 成功；`10001~10099` 客户端参数/鉴权/频控错误；`20001~29999` 业务状态冲突；`30001~39999` 基础设施异常）；内部 `%w` 记录完整堆栈，外部响应严禁泄露 SQL/Panic 详情：
-```go
-httpx.SetErrorHandlerCtx(func(ctx context.Context, err error) (int, any) {
-    if e, ok := err.(*errorx.CodeError); ok { return http.StatusOK, types.BaseResponse{Code: e.Code, Msg: e.Msg} }
-    logx.WithContext(ctx).Errorf("[GlobalError] unhandled: %+v", err)
-    return http.StatusOK, types.BaseResponse{Code: 500, Msg: "服务繁忙，请稍后重试"}
-})
-```
+- **统一响应信封 (`pkg/xhttp.BaseResponse[T]`)**：HTTP Status 恒为 `200`，外层固定为 `{ "code": 200, "msg": "success", "data": { ... }, "request_id": "..." }`（**自适应成功码**：存量项目严格对齐既有 `errorx.CodeSuccess` 定义的 `200` 或 `0`，严禁硬编码魔法数字；分页无数据时 `list` 必须初始化空切片 `[]`，禁 `null`）。
+- **状态码与白名单脱敏 (`pkg/errorx` + `xhttp.Fail`)**：立项默认采用中台标准码（`200/0` 成功、`400` 业务/服务异常、`401` 未认证、`403` Token/无权限、`600` 参数错误、`800` 路由/Method 错误、`900` 内部依赖故障、`4xxx/5xxx` 具名领域码）；**仅 `errors.As` 命中的 `*errorx.BusinessError` 允许向前端透出 `Msg`**，其余底层 DB/RPC 原始错误一律记 `Errorf` 堆栈日志并对外掩码为 `"服务内部错误"`（完整代码与立项 `./template` 托管见 `09_errorx_xhttp_and_templates.md`）。
+- **🚨 `.api` 契约禁外层信封套娃红线**：因 `./template/api/handler.tpl` 已统一调用 `xhttp.Ok / Fail` 自动包裹外层信封，**严禁在 `.api` 的 `*Resp` 结构体中重复声明 `Code / Msg / Data` 外层套娃字段**，`.api` 仅定义纯净的 `Data` 内部业务字段（无返回载荷的写接口省略 `returns` 或返回空结构）。
 
 ---
 
