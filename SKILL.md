@@ -1,59 +1,55 @@
 ---
 name: go-zero-development
 description: >-
-  Go 与 go-zero 高性能微服务开发规范技能。当项目含 go-zero 依赖或任务涉及 *.api/*.proto 契约、goctl/Makefile 生成、Handler/Logic/SvcCtx/Model 开发时自动激活。
-  涵盖 goctl 契约生成边界与 Makefile 强制门禁、API 强类型与全字段行内注释、
-  Handler / Logic / ServiceContext / Model 四层分层职责、
-  GORM / MySQL 数据库与按月分表自愈、Redis 缓存与 Lua 分布式锁、
-  Goroutine Panic 拦截并发安全、异步批处理 Worker 与长连接网关、
-  全链路日志追踪、K8s 优雅停机及上帝文件拆分红线。
+  Go 与 go-zero 高性能微服务开发规范技能。当项目含 go-zero 依赖或任务涉及 *.api/*.proto 契约、goctl/Makefile 生成、Handler/Logic/SvcCtx/DAO/Model 开发时自动激活。
+  涵盖立项 template 托管与 Makefile 强制门禁、API 强类型与逐字段行内注释、errorx/xhttp 白名单脱敏响应、
+  Handler / Logic / ServiceContext / DAO 四层单向职责、GORM Gen 唯一边界与非零 default 零值保护、
+  Redisx 命名空间与 HashStore 强类型门面、领域枚举七件套、多源 ctxdata 萃取、异步批处理与长连接 3 步 ACK。
 ---
 
 # Go 语言与 go-zero 微服务开发规范 (Go-Zero Development Skill)
 
-本技能定义基于 **go-zero** 框架开发、重构或审查微服务时的核心架构准则、契约生成门禁与渐进式手册索引。
+本技能定义基于 **go-zero** 框架立项、开发、重构或审查微服务时的核心架构红线、契约生成门禁与渐进式手册索引。
 
 ---
 
 ## 1. 核心铁律与绝对红线 (Core Redlines)
 
-1. 🚨 **四层单向依赖与既有代码优先**：
-   - 严格遵循 `Handler -> Logic -> ServiceContext -> Model` 单向依赖：Handler 只做反序列化与统一响应（禁含业务逻辑/直连 DB）；Logic 编排核心业务（禁定义包级全局可变状态，统一经 `l.svcCtx` 获取单例依赖）；ServiceContext 仅在启动期初始化一次连接池；Model 负责持久化与防注入。
-2. 🚨 **Makefile 契约生成强制门禁与生成代码只读 (Makefile Gate)**：
-   - **严禁在终端直接执行裸 `goctl` 命令**（防手敲参数不一致产生破坏性覆盖）；
-   - 先探测仓库根目录 `Makefile`（立项强制内置 `./template/api/handler.tpl` 并在 `Makefile` 绑定 `-home ./template --style go_zero`），强制通过 `make <target>`（如 `make gen-api`）生成；仅当无 Makefile 时才允许汇报完整参数后降级调用 `goctl`；
-   - 自动生成的 Handler / Types / Routes / `*_gen.go` / `*.pb.go` **一律视为只读（Read-Only）**，严禁手动篡改。
-3. 🚨 **防上帝文件三级规模梯度 (Anti-God-Files)**：
-   - 手写 `logic.go` / `model.go` 遵循：**尽量 500 行内**（健康区） ➔ **超 1000 行酌情拆分**（剥离子流程/状态机至 Helper 或子服务） ➔ **超 1500 行强制拆分**（绝对熔断红线）；自动生成文件与 `*_test.go` 豁免；单 API 接口 1:1 对应独立 Logic 文件。
-4. 🚨 **包名遮蔽防范与公共契约归拢 (`pkg/schema`)**：
-   - `goctl` 生成的 DTO 专属收敛于 `internal/types`；跨模块通用契约（分页 `PageReq`/`PageResult[T]`、通用值对象）**严禁命名为 `pkg/types`**（防别名遮蔽），统一收敛至 **`pkg/schema/`**（协议流收敛至 `pkg/protocol/`）。
-5. 🚨 **契约强类型与全字段行内注释铁律 (Strong-Typed & Full-Inline-Comment)**：
-   - `.api` 出入参结构体**每一个具名字段行尾必须携带 `// 中文含义` 行内注释**（状态/枚举必列全取值映射，时间/金额注明格式或量纲），所有路由必配 `@doc`；
-   - **严禁使用 `map[string]any` 或用 `string` 伪装 JSON**；多态子字段采用可选嵌套结构体或 `json.RawMessage` 二次强类型反序列化；MySQL JSON 列强制通过具名结构体 `Scanner/Valuer` 或 `datatypes.JSONType[T]` 映射（禁 `fmt.Sprintf` 拼 JSON）。
+1. 🚨 **四层单向依赖、协议解耦与唯一持久化边界**：
+   - 严守 `Handler -> Logic -> ServiceContext -> DAO/Model` 单向依赖：Handler 仅做参数解析与 `xhttp.Ok/Fail` 响应；Logic 纯业务编排（**严禁注入 `*http.Request`、严禁跨 Logic 互调、严禁直持 `*gorm.DB` 或 `GenQuery`**，统一经 `svcCtx.DAO` 访问存储、经 `pkg/ctxdata` 多源萃取身份）。
+2. 🚨 **立项 `./template` 自主托管、Makefile 门禁与生成代码只读**：
+   - 立项必建 `./template/api/handler.tpl` 入库并在 `Makefile` 绑定 `-home ./template --style go_zero`；**严禁终端裸跑 `goctl`**（受 `check_go_zero_command.py` 刚性拦截），统一走 `make <target>`；自动生成的 Handler / Types / Routes / `*_gen.go` / `*.pb.go` **一律只读**。
+3. 🚨 **双轨命名与防上帝文件三级梯度 (Naming & Anti-God-Files)**：
+   - 服务与构建目录用 `kebab-case`（如 `api-server`），**Go 包名与 `.api` `@server(group)` 强制用 `snake_case`（严禁含 `-`）**；
+   - 单 API 1:1 对应独立 `*_logic.go`；手写源码遵循：**≤ 500 行健康区** ➔ **> 1000 行按职责拆分** ➔ **> 1500 行强制熔断拆分**（生成代码与 `*_test.go` 豁免）。
+4. 🚨 **包名防遮蔽与通信载荷领域聚合 (`pkg/schema`)**：
+   - `goctl` 生成 DTO 位于 `internal/types`；跨服务/WS/MQ/Redis Hash 实体**严禁命名为 `pkg/types`**，统一归拢 **`pkg/schema/`**（仅依赖 `pkg/enums` 与标准库，同生命周期事件合并结构体 + `omitempty` 防碎片化）。
+5. 🚨 **契约强类型、禁 Resp 套娃与全字段行尾注释铁律**：
+   - `.api` **每一个具名字段行尾必须带 `// 中文含义` 注释**（枚举列全映射，时间/金额注格式量纲，受 `check_go_zero_api_comments.py` 拦截）；**严禁在 `*Resp` 手写 `Code/Msg/Data` 外层信封套娃**；严禁 `map[string]any` 或假 String JSON；64 位雪花 ID 出参标 `json:",string"`（混合输入用 `schema.FlexUint64`）。
 
 ---
 
 ## 2. 标准开发工作流 (Standard Workflow)
 
-1. **改契约**：在 `.api` 或 `.proto` 定义强类型路由与出入参（64 位雪花 ID 加 `json:",string"`，`.api` 逐字段强制行尾 `// 中文与枚举注释`）；
-2. **生代码**：运行 `make <target>` 更新 Handler、Types 与路由绑定，执行 `git diff` 确认生成无误；
-3. **写业务**：在 `internal/logic/` 填充业务逻辑，落实错误 `%w` 包装、零吞异常与并发 `threading.GoSafe` 保护；
-4. **跑检验**：执行 `go test -v ./internal/logic/...` 获取 Exit Code = 0 铁证。
+1. **定契约**：在 `desc/**/*.api` 定义路由 `@doc` 与纯净强类型结构体（逐字段配行尾注释，雪花 ID 加 `json:",string"`）；
+2. **生代码**：运行 `make gen-api` / `make gen-dao`（或 `make gen-model`），执行 `git diff` 核对生成产物；
+3. **写业务**：在 `pkg/dao` 封装数据读写（防 GORM `default:1` 零值篡改），在 `internal/logic/` 编排业务并通过 `errorx` 抛显式业务码；
+4. **跑铁证**：运行 `go test -race -v ./...`（含 `sqlmock` / `miniredis` 证伪断言）获取 Exit Code = 0 铁证。
 
 ---
 
 ## 3. 渐进式专业参考手册 (Progressive Disclosure References)
 
-根据具体涉及的业务场景，**按需查阅 `references/` 目录下的专门规约**，禁止一次性全量加载：
+根据当前子任务触及的模块，**按需查阅 `references/` 下对应的专项规约**，禁止一次性全量加载：
 
 | 领域模块 | 参考子文档 | 核心涵盖规范 |
 | :--- | :--- | :--- |
-| **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、自适应响应信封与禁 `.api` Resp 套娃红线<br>• 禁裸 Map 与假 String JSON、全字段强制行尾注释与 `json:",string"` |
-| **数据库与持久化** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • GORM 零值陷阱、事务闭包与 JSON 列 Scanner/Valuer 强类型<br>• 按月分表冷启动自愈、软删除唯一键冲突原子复活 |
-| **高并发缓存与分布式锁** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • 环境感知 Key 命名空间 (`redisx`)、多租户隔离与强 TTL<br>• Hash 强类型结构体门面 (`HashStore`/防零值覆写) 与 Lua 锁 |
-| **异步 Worker 与长连接网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 批量异步削峰双触发刷盘与 Redis ZSet 定时巡检<br>• 单调递增 SeqID 发号器与客户端 3 步 ACK 闭环 |
-| **并发安全与错误处理** | [05_concurrency_and_errors.md](references/05_concurrency_and_errors.md) | • 防吞异常 5 大场景、`pkg/ctxdata` 强类型萃取<br>• Goroutine Panic 安全拦截与循环变量捕获 |
-| **日志排障与 DevOps 交付** | [06_logging_and_devops.md](references/06_logging_and_devops.md) | • 全链路 TraceID 透传与 5 大物理日志分流<br>• 多阶段瘦身 Dockerfile 与 K8s 容器优雅停机 |
-| **调优武器库与交付基准** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race、协程泄漏、慢查与死锁诊断<br>• AI 常见避坑清单与交付完成定义 (DoD) |
-| **领域枚举与零值安全** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • 存储数值/内存强类型/外层语义 string 三层映射<br>• JSON/SQL/Redis Hash 三栖序列化与零值安全七件套 |
-| **错误封装与立项模板** | [09_errorx_xhttp_and_templates.md](references/09_errorx_xhttp_and_templates.md) | • `pkg/errorx` + `pkg/xhttp` 白名单脱敏与自适应成功码 (`200`/`0`)<br>• 立项 `./template/api/handler.tpl` 自主托管与协议解耦 |
+| **API 契约与路由规范** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 双轨命名、模块化 `.api`、禁 Resp 套娃与全字段行尾注释<br>• 禁裸 Map/假 JSON、雪花 ID `json:",string"` 与 `FlexUint64` |
+| **数据库与统一 DAO** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • `pkg/dao -> pkg/query` 唯一边界与 GORM `default:1` 零值保护<br>• 软删 `1062` 原子复活、按月分表 `1146` 自愈与强类型 JSON 列 |
+| **Redis 与强类型 Hash** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • `redisx` 多环境/多租户具名 Key 构造与强制 TTL<br>• `HashStore` 读写三模态（防零值覆写/空键自愈）与 Lua 原子锁 |
+| **异步 Worker 与网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 双触发批量削峰刷盘、优雅排空与 Redis ZSet 零慢查巡检<br>• 单调递增 `SeqID` 冷启动自愈、3 步 ACK 与 `pkg/schema` 载荷聚合 |
+| **错误、上下文与并发** | [05_concurrency_and_errors.md](references/05_concurrency_and_errors.md) | • 零 `_` 吞错、`pkg/ctxdata` 多源安全萃取 (`json.Number`/string/uint64)<br>• `pkg/client/inner` 内部 HTTP SDK 连接池与 `threading.GoSafe` |
+| **日志、脚本与优雅停机** | [06_logging_and_devops.md](references/06_logging_and_devops.md) | • 全链路 TraceID、5 大物理日志分流与敏感信息掩码<br>• `scripts/cmd/.scratch` 资产三分法、包级 `AGENTS.md` 与 K8s 退水 |
+| **性能排障与交付 DoD** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race / `pprof` 协程泄漏排查、游标分页与防 N+1<br>• 多租户隔离安全红线与 10 项交付完成定义 (DoD) 自检表 |
+| **领域枚举七件套体系** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • `tinyint unsigned` 零值安全法则（二元 `0/1`，多元 `1` 起 `0` 留空）<br>• JSON / MySQL / Redis Hash 三栖序列化与业务谓词封装 |
+| **错误信封与立项模板** | [09_errorx_xhttp_and_templates.md](references/09_errorx_xhttp_and_templates.md) | • `pkg/errorx` 自适应状态码 (`200`/`0`) 与 `xhttp.Fail` 白名单脱敏<br>• 审计前置留痕、`rest.Server` 800/401 回调与立项 `handler.tpl` |

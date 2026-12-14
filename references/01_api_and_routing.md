@@ -3,11 +3,11 @@
 ## 1. API 契约与路由设计规范
 
 - **契约驱动 (SSOT)**：修改 `.api` 契约 ➔ `make <target>` 标准化生成 ➔ 编写 Logic 业务实现；**生成代码（`internal/handler/`、`internal/types/`、`routes.go`）只读**，严禁手动编辑。
-- **路由分层与命名**：外部公网 `/web-api/v1/{module}/{action}`；集群内部 `/inner-api/v1/{service}/{module}/{action}`（禁外网暴露）；路径统一使用小写 `kebab-case`（如 `/user-group/detail`）。
+- **路由分层与双轨命名铁律 (Kebab vs Snake)**：外部公网 `/web-api/v1/{module}/{action}`；集群内部 `/inner-api/v1/{service}/{module}/{action}`（禁外网暴露）；URL 路径与微服务顶层/编译产物目录统一用中划线 `kebab-case`（如 `api-server`、`/user-group/detail`），而 **Go 源码包名与 `.api` 中的 `@server(group)` 严禁包含中划线 `-`，强制使用下划线 `snake_case`**（如 `group: admin_account`）。
 - **核心动作动词**：`index`（分页列表）、`list`（全量字典不分页）、`detail`/`info`（单条详情）、`create`/`start`（新建/开启）、`update`（更新）、`delete`/`close`（删除/关闭）、`status`（状态切换）。
 - **传参与雪花精度红线**：
   - 🚨 **禁在 URL Path 传递业务动态 ID**：GET 走 Query（`?user_id=1001`），POST/PUT 走 JSON Body；
-  - 🚨 **64 位长整型防截断 (`json:",string"`)**：雪花 ID 在 DTO 中必须加 `,string`（如 `json:"id,string"`），防前端 JS 精度截断（$2^{53}-1$）。
+  - 🚨 **64 位长整型防截断 (`json:",string"` 与 `schema.FlexUint64`)**：雪花 ID 在标准出参 DTO 中必须标注 `,string`（如 `json:"id,string"`），防前端 JS 精度截断（$2^{53}-1$）；若跨端入参或历史存量 JSON 字段存在数字（`123`）、字符串（`"123"`）或空串混合输入，统一使用 `pkg/schema.FlexUint64`（入参双向兼容解析，出参恒定序列化为带引号字符串）。
 
 ---
 

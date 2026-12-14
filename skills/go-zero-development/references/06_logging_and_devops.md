@@ -1,60 +1,56 @@
-# 日志链路、Docker 容器化与优雅停机参考手册
+# 日志分流、工程脚本三分法、K8s 优雅停机与防上帝文件参考手册
 
-# 23. 全链路排障、上下文萃取与日志分流规范 (Structured Logging & Log Sinks)
+## 1. 全链路 TraceID 与 5 大物理日志文件分流
 
-### 23.1 全链路 TraceID 透传
-- 每个外部请求进入网关时，必须分配或提取全局唯一的 `request_id`（推荐采用 **ULID** 或 UUID）；
-- 跨 HTTP、gRPC RPC、WebSocket、异步任务全链路显式透传，所有业务日志必须自动携带 `request_id` 字段。
+1. **全链路 `request_id` 透传**：请求进入网关时提取或生成全局唯一 `request_id`（ULID/UUID），经 `ctx`、`X-Request-Id` 与异步消息载荷贯穿 HTTP、RPC、WebSocket 与 Worker，所有 `logx.WithContext(ctx)` 日志自动附带该标识。
+2. **5 大物理日志文件分流标准**（严禁全混入单一文件）：
 
-### 23.2 5 大物理日志文件分流标准
-生产环境严禁将所有日志混合输出到单个日志文件，必须进行物理分流：
-
-| 日志文件名 | 日志级别 | 核心涵盖场景 | 检索与排障场景 |
+| 日志文件名 | 级别 | 核心覆盖场景 | 排障与监控用途 |
 | :--- | :---: | :--- | :--- |
-| **`access.log`** | `INFO` | HTTP 请求与响应记录（URL、Method、耗时、状态码、IP） | 网关流量分析与接口响应时延审计 |
-| **`info.log`** | `INFO` | 核心业务状态流转、状态机跃迁、重要事件通知 | 业务主流程追踪与排障定位 |
-| **`error.log`** | `ERROR`| 业务异常、系统捕获的非预期错误、Panic 堆栈 | 线上告警触发与 Bug 溯源 |
-| **`slow.log`** | `WARN` | 超过慢查询阈值（如 SQL 超过 200ms、RPC 超过 500ms）的请求 | 性能瓶颈分析与慢 SQL 调优 |
-| **`stat.log`** | `INFO` | 容器/服务周期性指标统计（QPS、在线连接数、内存水位） | 容量规划与趋势监控 |
+| **`access.log`** | `INFO` | HTTP 请求与响应摘要（URL、Method、耗时、业务 Code、IP） | 网关流量审计与接口时延分布 |
+| **`info.log`** | `INFO` | 核心业务状态流转、状态机跃迁、关键外部通知 | 业务主链路回溯定位 |
+| **`error.log`** | `ERROR` | 未捕获底层异常（`xhttp.Fail` 掩码前写入）、Panic 堆栈 | 线上实时告警触发与根因排查 |
+| **`slow.log`** | `WARN` | 慢调用告警（如 SQL > 200ms、HTTP/RPC > 500ms） | 性能瓶颈定位与索引调优 |
+| **`stat.log`** | `INFO` | 周期性系统水位（QPS、长连接在线数、内存与协程水位） | 容量规划与泄漏趋势观测 |
 
-### 23.3 敏感字段动态脱敏 (Data Masking)
-- **脱敏红线**：日志打印拦截器必须对敏感数据进行正则掩码脱敏；
-- 严禁明文打印：密码（Password）、鉴权令牌（Token/JWT）、API 密钥（SecretKey）、身份证号、银行卡号、手机号（中间 4 位必须打码）。
+3. **敏感字段动态脱敏红线**：严禁在任何日志中明文打印密码（Password）、Token/JWT、SecretKey、身份证号、银行卡号及未打码手机号（手机号中间 4 位强制掩码）。
 
 ---
 
+## 2. 工程脚本三分法（`scripts/` vs `cmd/` vs `.scratch/`）与包级 `AGENTS.md`
+
+为防止 `scripts/` 沦为一次性脏脚本与异构语言依赖垃圾场，严格实行**资产三分流与就近门卫机制**：
+
+| 资产目录 | 准入边界与语言约束 | 强制治理门禁 |
+| :--- | :--- | :--- |
+| **`scripts/`** | 仅限长期维护的构建、交叉打包、远程部署、Model 逆向（如 `gen_model.sh`）与基准 `sql/` | 必须直接受根目录 `Makefile` 目标纳管；新增/下线脚本必须同频更新 `scripts/AGENTS.md` 白名单（`Sync-On-Add`） |
+| **`cmd/<tool>/`** | 复杂研发工程工具（如 `cmd/gen` GORM Gen 生成器、`cmd/apipost` Swagger 契约文档自动同步器） | 统一采用**原生 Go 实现**，保持仓库零 Python/Node 外围运行时污染，由 `Makefile` 统一调度 |
+| **`.scratch/`** | 一次性数据订正脚本、临时 `curl`/WS 联调探针、压测流量脚本、排障草稿 | 强制受 `.gitignore` 排除，阅后即焚，**严禁提交进 Git 仓库或混入 `scripts/`** |
+
+- **核心底座包级 `AGENTS.md` 门卫**：除仓库根目录 `AGENTS.md` 外，在易被误改的核心公共底座目录（如 `pkg/util/redisx/`、`pkg/schema/`、`pkg/enums/`、`scripts/`）放置 `≤ 80` 行的局部禁区契约 `AGENTS.md`，利用 Agent 目录层级就近加载机制在动刀前精准阻断违规。
 
 ---
 
-# 24. Docker 容器化多环境部署与优雅停机 (Docker & Graceful Shutdown)
+## 3. 容器化多阶段构建与 K8s 优雅停机 (Graceful Shutdown)
 
-### 24.1 多阶段通用 Dockerfile 范式
-```dockerfile
-
----
-
-# 7. 微服务高可用进阶：K8s 优雅停机与上帝文件拆分红线 (Advanced Production Guardrails)
-
-### 7.1 K8s 容器化优雅停机标准 (Graceful Shutdown)
-在 Pod 缩容、滚动更新或发布上线时，为避免长连接被强制掐断或处理中的事务中断，必须实现平滑退水：
+- **多阶段瘦身与时区基线**（完整容器安全规范联动 `docker-mastery`）：编译阶段启用 `CGO_ENABLED=0 GOOS=linux -ldflags="-s -w"`；运行镜像采用 `alpine` 或 `distroless` 非 root 用户，显式内置 `tzdata` 锁定 `TZ=Asia/Shanghai` 防容器 UTC 跨日错账。
+- **平滑退水四步顺序**：Pod 滚动发布或缩容收到 `SIGTERM` 时，通过 `proc.AddShutdownListener` 按序收尾，杜绝在途事务腰斩与长连接雪崩：
 ```go
-// 注册进程退出信号拦截
 proc.AddShutdownListener(func() {
-    logx.Info("Shutdown signal received, waiting for pending tasks...")
-    // 1. 停止接受新入请求 / 摘流注册中心 (Nacos/Consul/Etcd)
-    // 2. 等待处理中的 HTTP/RPC 请求处理完毕 (超时上限 15s)
-    // 3. 关闭异步 Worker 管道消费
-    // 4. 释放 Redis 连接与 DB 连接池
-    logx.Info("Graceful shutdown completed.")
+	logx.Info("[Shutdown] signal received, draining in-flight tasks...")
+	// 1. 停止接收新流量 / 从注册中心或网关摘流
+	// 2. 等待在途 HTTP/RPC 请求处理完毕（超时上限 15s）
+	// 3. 关闭异步 Worker 输入 Channel 并排空残余批次刷入 DB
+	// 4. 安全关闭 MQ 消费者、Redis 客户端与数据库连接池
+	logx.Info("[Shutdown] graceful exit completed.")
 })
 ```
 
-### 7.2 上帝文件判定与拆分梯度红线 (Anti-God-Files - 核心红线)
-- **三级规模梯度**：
-  - **尽量 500 行内**：单一手写 `logic.go` 或 `model.go` 保持健康舒适区，坚守高内聚单一职责；
-  - **超过 1000 行酌情拆分**：审视是否存在多职责交叉，优先评估将子流程、复杂状态机流转或私有辅助函数剥离为独立 Helper/子领域服务；
-  - **超过 1500 行必须拆分**：触发上帝文件绝对熔断红线，坚决禁止继续无序膨胀，必须拆解；
-- **两类免责豁免**：机器自动生成的契约/Model（`types.go`、`*_gen.go`、`*.pb.go`）及单元测试文件（`*_test.go`）不在此限；
-- **拆分原则**：
-  若某个 Logic 涉及多个子操作（如订单支付完成后的发短信、加积分、履约推送），必须将子操作拆解至专有的独立 Sub-Logic 或领域服务中，禁止在一个方法中堆砌成百上千行代码。
+---
 
+## 4. 上帝文件三级规模梯度与职责拆分红线 (Anti-God-Files)
+
+- **三级规模梯度**（机器生成的 `types.go` / `*_gen.go` / `*.pb.go` 与单元测试 `*_test.go` 豁免）：
+  1. **健康区（尽量 ≤ 500 行）**：单 API 接口 1:1 对应独立 `*_logic.go` 文件，保持高内聚单一职责；
+  2. **预警区（> 1000 行酌情拆分）**：审视多职责混杂，将子流程、状态机跃迁或复杂组装剥离至同包私有 Helper 或 `pkg/domain` 子服务；
+  3. **熔断区（> 1500 行强制拆分）**：绝对禁止继续往单文件堆砌代码，必须按业务职责拆解（按职责边界拆，严禁仅按行数硬拆无意义透传空壳小函数）。

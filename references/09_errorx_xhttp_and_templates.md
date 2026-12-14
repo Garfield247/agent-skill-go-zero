@@ -53,6 +53,7 @@ func ParamError(ctx context.Context, w http.ResponseWriter, err error) {
 	Result(ctx, w, errorx.CodeErrParam, "请求参数缺失或格式不合法", any(nil))
 }
 func Fail(ctx context.Context, w http.ResponseWriter, err error) {
+	ctxdata.RecordOpAuditError(ctx, err) // 对外掩码前先向审计上下文槽位留存真实错误原因
 	var bizErr *errorx.BusinessError
 	if errors.As(err, &bizErr) {
 		Result(ctx, w, bizErr.Code, bizErr.Msg, any(nil))
