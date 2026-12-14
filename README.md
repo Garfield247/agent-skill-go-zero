@@ -17,7 +17,7 @@
    - 标准统一响应体：`{"code": 0, "msg": "ok", "data": ...}`。
    - 错误码遵循主流五位分段语义（`1xxxx` 通用错误、`2xxxx` 用户认证、`3xxxx` 业务参数校验、`5xxxx` 外部与系统故障）。
 4. **并发安全与 Panic 拦截红线**：所有新启动的 Goroutine 必须显式捕获 `recover()`，严禁未捕获 panic 击垮主进程。
-5. **多环境隔离与缓存治理**：Redis Key 采用主流标准化多环境分段命名空间格式（`{project}:{env}:{module}:{business_key}`），彻底杜绝本地与测试环境串用。
+5. **多环境隔离、强类型 Hash 门面与分布式锁治理**：Redis Key 统一由 `redisx` 具名函数按 `{project}:[{env}:]{module}:{object}:[{tenant_id}:]{id}` 组装；Redis Hash 强制采用 `pkg/schema` 强类型实体 + `HashStore` 读写分离三模态（防全量 `HSet` 零值覆写与 `HGetAll` 空键陷阱）及 UUID + Lua 原子分布式锁。
 
 ## 📦 安装与多 Agent 使用指南 (Installation & Multi-Agent Usage)
 

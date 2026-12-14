@@ -50,9 +50,9 @@ description: >-
 | :--- | :--- | :--- |
 | **API 与契约设计** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 路由版本、统一响应体与业务错误码体系<br>• 禁裸 Map 与假 String JSON、全字段强制行尾注释与 `json:",string"` |
 | **数据库与持久化** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • GORM 零值陷阱、事务闭包与 JSON 列 Scanner/Valuer 强类型<br>• 按月分表冷启动自愈、软删除唯一键冲突原子复活 |
-| **高并发缓存与分布式锁** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • 环境感知 Key 命名空间 (`env:service:biz:id`) 与强 TTL<br>• UUID + Lua 脚本原子安全分布式锁标准 |
+| **高并发缓存与分布式锁** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • 环境感知 Key 命名空间 (`redisx`)、多租户隔离与强 TTL<br>• Hash 强类型结构体门面 (`HashStore`/防零值覆写) 与 Lua 锁 |
 | **异步 Worker 与长连接网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 批量异步削峰双触发刷盘与 Redis ZSet 定时巡检<br>• 单调递增 SeqID 发号器与客户端 3 步 ACK 闭环 |
 | **并发安全与错误处理** | [05_concurrency_and_errors.md](references/05_concurrency_and_errors.md) | • 防吞异常 5 大场景、`pkg/ctxdata` 强类型萃取<br>• Goroutine Panic 安全拦截与循环变量捕获 |
 | **日志排障与 DevOps 交付** | [06_logging_and_devops.md](references/06_logging_and_devops.md) | • 全链路 TraceID 透传与 5 大物理日志分流<br>• 多阶段瘦身 Dockerfile 与 K8s 容器优雅停机 |
 | **调优武器库与交付基准** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race、协程泄漏、慢查与死锁诊断<br>• AI 常见避坑清单与交付完成定义 (DoD) |
-| **领域枚举与零值安全** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • 存储数值/内存强类型/外层语义 string 三层映射<br>• 二元 0/1 与多元从 1 开始零值安全法则及标准六件套 |
+| **领域枚举与零值安全** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • 存储数值/内存强类型/外层语义 string 三层映射<br>• JSON/SQL/Redis Hash 三栖序列化与零值安全七件套 |

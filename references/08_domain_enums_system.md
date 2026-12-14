@@ -11,9 +11,9 @@
 
 ---
 
-## 2. 标准枚举六件套标杆实现 (`pkg/enums/`)
+## 2. 标准枚举七件套标杆实现 (`pkg/enums/`：JSON / SQL / Redis Hash 三栖映射)
 
-每个领域枚举独立文件，内聚实现 `String()`、`Desc()`、`MarshalJSON`、`UnmarshalJSON`（双模兼容 string/int）、`Value`/`Scan` 与**高内聚业务谓词**：
+每个领域枚举独立文件，内聚实现 `String()`、`Desc()`、`MarshalJSON`/`UnmarshalJSON`（兼容 string/int）、`Value`/`Scan`（MySQL）、`MarshalBinary`/`UnmarshalBinary`（`go-redis` Hash 结构体映射）与**业务谓词**：
 
 ```go
 package enums
@@ -48,6 +48,10 @@ func (a *AccountStatus) Scan(v any) error {
 	}
 	return nil
 }
+
+// 实现 encoding.BinaryMarshaler/Unmarshaler，支持 go-redis HSet(&struct) 与 HGetAll.Scan(&struct)
+func (a AccountStatus) MarshalBinary() ([]byte, error)  { return []byte(a.String()), nil }
+func (a *AccountStatus) UnmarshalBinary(b []byte) error { *a = ParseAccountStatus(string(b)); return nil }
 
 // 业务谓词 (🚨 严禁在 Logic 层写 status == 1 裸数字比较)
 func (a AccountStatus) CanAcceptSession() bool { return a == AccountStatusOnline }
