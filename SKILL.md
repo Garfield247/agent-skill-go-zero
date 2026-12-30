@@ -1,10 +1,7 @@
 ---
 name: go-zero-development
 description: >-
-  Go 与 go-zero 高性能微服务开发规范技能。当项目含 go-zero 依赖或任务涉及 *.api/*.proto 契约、goctl/Makefile 生成、Handler/Logic/SvcCtx/DAO/Model 开发时自动激活。
-  涵盖立项 template 托管与 Makefile 强制门禁、API 强类型与逐字段行内注释、errorx/xhttp 白名单脱敏响应、
-  Handler / Logic / ServiceContext / DAO 四层单向职责、GORM Gen 唯一边界与非零 default 零值保护、
-  Redisx 命名空间与 HashStore 强类型门面、领域枚举七件套、多源 ctxdata 萃取、异步批处理与长连接 3 步 ACK。
+  Go 与 go-zero 微服务开发规范。当项目含 go-zero 依赖或任务涉及 *.api/*.proto 契约、Makefile 生成、Handler/Logic/SvcCtx/DAO 开发时自动激活。
 ---
 
 # Go 语言与 go-zero 微服务开发规范 (Go-Zero Development Skill)

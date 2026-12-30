@@ -33,7 +33,8 @@
 
 ## 3. 容器化多阶段构建与 K8s 优雅停机 (Graceful Shutdown)
 
-- **多阶段瘦身与时区基线**（完整容器安全规范联动 `docker-mastery`）：编译阶段启用 `CGO_ENABLED=0 GOOS=linux -ldflags="-s -w"`；运行镜像采用 `alpine` 或 `distroless` 非 root 用户，显式内置 `tzdata` 锁定 `TZ=Asia/Shanghai` 防容器 UTC 跨日错账。
+- **多阶段瘦身与时区基线**（完整容器安全规范联动 `docker-mastery`）：编译阶段启用 `CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w"`；运行镜像采用 `alpine` 或 `distroless` 非 root 用户，显式内置 `tzdata` 锁定 `TZ=Asia/Shanghai` 防容器 UTC 跨日错账。
+- **宿主机交叉编译缓存隔离红线**（详规联动 `golang-base` `06_build_and_cross_compile.md`）：`scripts/pack_linux.sh` 等离线交叉编译脚本**严禁直接写入宿主机默认 `GOCACHE`**，必须显式隔离至 `/tmp/go-build-<project>-linux-amd64` 并附带过期清理与容量上限（如 `3 GiB`），且禁止在日常构建注入秒级动态时间戳破坏缓存命中。
 - **平滑退水四步顺序**：Pod 滚动发布或缩容收到 `SIGTERM` 时，通过 `proc.AddShutdownListener` 按序收尾，杜绝在途事务腰斩与长连接雪崩：
 ```go
 proc.AddShutdownListener(func() {
