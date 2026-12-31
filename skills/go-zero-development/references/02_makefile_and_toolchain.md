@@ -8,25 +8,23 @@
 
 ---
 
-## 2. 三组核心 Target 矩阵
+## 2. 两组核心 Target 矩阵
 
 | 分组 | 推荐 Target | 核心职责与强制约束 |
 | :--- | :--- | :--- |
 | **契约与持久化生成** | `gen-api` / `gen-rpc` / `gen-dao` / `gen-model` | `gen-api` 必带 `-home ./template --style go_zero`，多服务先 `[ -f ... ]` 判存在；`gen-dao` 调 `go run ./cmd/gen` |
 | **依赖、编译与测试** | `tidy` / `build-all` / `build-<svc>` / `test` / `clean` | 编译产物统一输出 `bin/`，默认注入 `-ldflags="-s -w"`；`test` 默认带 `-race` |
-| **跨平台打包与容器** | `pack-linux` / `docker-build` / `docker-up` | `pack-linux` 转发 `scripts/pack_linux.sh`（隔离 `GOCACHE`）；`docker-build` 支持 `SERVICE=` 参数与按需 `go mod vendor` |
 
 ---
 
 ## 3. 立项通用 `Makefile` 参考骨架（多服务通用脱敏版）
 
 ```makefile
-.PHONY: help tidy gen-api gen-rpc gen-dao gen-model build-all test clean pack-linux docker-build
+.PHONY: help tidy gen-api gen-rpc gen-dao gen-model build-all test clean
 
 GO        ?= go
 GOFLAGS   ?= -trimpath -ldflags="-s -w"
 SERVICES  ?= api-server im-server task-worker
-SERVICE   ?= api-server
 DB_DSN    ?= $(strip $(APP_DB_DSN)) # 严禁将测试/线上真实密码与公网 IP 写死进 Makefile，统一由环境变量注入
 
 help:
@@ -38,8 +36,7 @@ help:
 	@echo "  make gen-model      - 生成指定表 Model (make gen-model TABLE=orders)"
 	@echo "  make build-all      - 编译全部服务至 bin/"
 	@echo "  make test           - 运行竞态检测单元测试"
-	@echo "  make pack-linux     - 交叉编译并打包 Linux (amd64) 运行包"
-	@echo "  make docker-build   - 构建单服务镜像 (make docker-build SERVICE=api-server)"
+	@echo "  make clean          - 清理 bin/ 构建产物"
 
 tidy:
 	@$(GO) mod tidy
@@ -82,13 +79,6 @@ test:
 
 clean:
 	@rm -rf bin/
-
-pack-linux:
-	@bash scripts/pack_linux.sh
-
-docker-build:
-	@$(GO) mod vendor
-	@docker build -f deploy/docker/Dockerfile --build-arg SERVICE=$(SERVICE) -t myproject/$(SERVICE):latest .
 ```
 
 ---
