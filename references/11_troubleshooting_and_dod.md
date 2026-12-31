@@ -20,7 +20,7 @@
 | `httpx.Parse` 成功但字段为零值 | `json`/`form`/`path` tag 混用、字段小写未导出或缺 `optional` | GET 标 `form:"..."`，POST 标 `json:"..."`，路由参数标 `path:"..."` |
 | `ctxdata.GetUserID` 静默返回空/`0` | 中间件挂载在 JWT 之前、裸 `string` key 冲突或新协程未传衍生 `ctx` | 统一封装私有 `ctxKey` + 多源 `switch` 断言；协程外提数据或用衍生 `ctx` |
 | `goctl` 渲染报错 `can't evaluate field` | 本机升级 `goctl` 后 `./template` 模板变量签名变化 | 重新导出官方模板比对更新 `handler.tpl`，全团队锁定 `goctl` 小版本 |
-| 局部调试日志被 `stat.log` 刷屏 | 默认每分钟输出 CPU/Mem/QPS 统计日志 | 本地 `etc/*-dev.yaml` 设 `Log.Stat: false`、`Log.Level: debug` |
+| 局部调试日志被 `stat.log` 刷屏 | 默认每分钟输出 CPU/Mem/QPS 统计日志 | 本地 `etc/{service_snake}.yaml`（或 `-dev.yaml`）设 `Log.Stat: false`、`Log.Level: debug` |
 
 ---
 

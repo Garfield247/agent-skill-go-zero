@@ -7,8 +7,10 @@ project-root/
 ├── go.mod / Makefile / template/api/handler.tpl
 ├── cmd/{gen,apipost}/              # 原生 Go 研发工具 (DAO 生成器、文档同步器)
 ├── scripts/                        # 构建/打包/gen_model.sh (受 Makefile 与 AGENTS.md 纳管)
-├── app/{service}/                  # 微服务入口 (kebab-case，如 api-server, im-server)
-│   ├── etc/*.yaml                  # 分环境配置
+├── app/{service}/                  # 微服务目录 (kebab-case，如 api-server, im-server)
+│   ├── {service_snake}.go          # 服务入口 (snake_case，如 api_server.go)
+│   ├── {service_snake}.api         # 主入口契约 (如 api_server.api)
+│   ├── etc/{service_snake}.yaml    # 默认配置 (如 api_server.yaml；多环境可拆 -dev/-prod.yaml)
 │   ├── desc/**/*.api               # 模块化契约
 │   └── internal/{config,handler,logic,middleware,svc,types}/
 └── pkg/
@@ -23,7 +25,7 @@ project-root/
 
 ---
 
-## 2. `etc/*.yaml` 多环境基线与 `conf.UseEnv()` 注入
+## 2. `etc/{service_snake}.yaml` 配置基线与 `conf.UseEnv()` 注入
 
 1. **开启环境变量展开**：`main.go` 必须使用 `conf.MustLoad(*configFile, &c, conf.UseEnv())`，将数据库密码、Redis 密码与 JWT Secret 统一用 `${APP_DB_DSN}` 等占位符注入，**严禁将测试/线上真实凭据写进 YAML 提交 Git**；
 2. **关键超时与本地调试开关**：
