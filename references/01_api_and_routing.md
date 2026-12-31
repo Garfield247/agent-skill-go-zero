@@ -64,3 +64,11 @@ app/{service}/
     }
     ```
 - **RPC 向前兼容**：Proto 新增字段用新 tag 编号，严禁修改已有编号语义，废弃字段声明 `reserved`。
+
+---
+
+## 5. `httpx` 参数校验、文件上传与 `zrpc` 跨服务约定
+
+1. **校验与自定义中文报错**：`httpx.Parse` 会在反序列化后自动触发结构体自身的 `Validate() error` 方法，也可在启动期调用 `httpx.SetValidator(...)` 注入统一中文校验器；校验失败经 `xhttp.ParamError` 收口为 `CodeErrParam`（600）。
+2. **文件上传（`multipart/form-data`）**：上传接口不在 `.api` 中把二进制流写进 `types.*Req`，在自定义 Handler 中调用 `r.ParseMultipartForm` + `r.FormFile` 读取并校验体积上限与文件头魔数后再传 `io.Reader` / 元数据给 `Logic`。
+3. **`zrpc` 跨服务透传与错误还原**：`zrpc` 客户端/服务端默认超时仅 **`2000ms`**，慢调用需在 YAML 显式覆盖；客户端经 `zrpc.WithUnaryClientInterceptor` 将 `request_id` 与租户身份写入 gRPC `metadata`，服务端经 `s.AddUnaryInterceptors` 注入 `pkg/ctxdata` 并把 `*errorx.BusinessError` 编码为 `status.Error`，调用端还原透传防统一掩码成 500。

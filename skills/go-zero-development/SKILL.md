@@ -41,13 +41,14 @@ description: >-
 
 | 领域模块 | 参考子文档 | 核心涵盖规范 |
 | :--- | :--- | :--- |
-| **API 契约与路由规范** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 双轨命名、模块化 `.api`、禁 Resp 套娃与全字段行尾注释<br>• 禁裸 Map/假 JSON、雪花 ID `json:",string"` 与 `FlexUint64` |
+| **API 契约、校验与 zrpc** | [01_api_and_routing.md](references/01_api_and_routing.md) | • 双轨命名、模块化 `.api`、禁 Resp 套娃与全字段行尾注释<br>• 禁裸 Map/假 JSON、雪花 `json:",string"`、`httpx` 上传与 `zrpc` 透传 |
 | **数据库与统一 DAO** | [02_database_and_gorm.md](references/02_database_and_gorm.md) | • `pkg/dao -> pkg/query` 唯一边界与 GORM `default:1` 零值保护<br>• 软删 `1062` 原子复活、按月分表 `1146` 自愈与强类型 JSON 列 |
 | **Redis 与强类型 Hash** | [03_redis_and_locking.md](references/03_redis_and_locking.md) | • `redisx` 多环境/多租户具名 Key 构造与强制 TTL<br>• `HashStore` 读写三模态（防零值覆写/空键自愈）与 Lua 原子锁 |
 | **异步 Worker 与网关** | [04_workers_and_gateway.md](references/04_workers_and_gateway.md) | • 双触发批量削峰刷盘、优雅排空与 Redis ZSet 零慢查巡检<br>• 单调递增 `SeqID` 冷启动自愈、3 步 ACK 与 `pkg/schema` 载荷聚合 |
 | **错误、上下文与并发** | [05_concurrency_and_errors.md](references/05_concurrency_and_errors.md) | • 零 `_` 吞错、`pkg/ctxdata` 多源安全萃取 (`json.Number`/string/uint64)<br>• `pkg/client/inner` 内部 HTTP SDK 连接池与 `threading.GoSafe` |
 | **日志、脚本与优雅停机** | [06_logging_and_devops.md](references/06_logging_and_devops.md) | • 全链路 TraceID、5 大物理日志分流与敏感信息掩码<br>• `scripts/cmd/.scratch` 资产三分法、包级 `AGENTS.md` 与 K8s 退水 |
-| **性能排障与交付 DoD** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race / `pprof` 协程泄漏排查、游标分页与防 N+1<br>• 多租户隔离安全红线与 10 项交付完成定义 (DoD) 自检表 |
+| **Debug、Fixture 与 DoD** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • `goctl`/3000ms 超时/SSE/`httpx` 高频坑速查与 `pprof` 定位<br>• `sqlmock`+`httptest` 单测 Fixture、防 N+1 与 7 项交付核验清单 |
 | **领域枚举七件套体系** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • `tinyint unsigned` 零值安全法则（二元 `0/1`，多元 `1` 起 `0` 留空）<br>• JSON / MySQL / Redis Hash 三栖序列化与业务谓词封装 |
 | **错误信封与立项模板** | [09_errorx_xhttp_and_templates.md](references/09_errorx_xhttp_and_templates.md) | • `pkg/errorx` 自适应状态码 (`200`/`0`) 与 `xhttp.Fail` 白名单脱敏<br>• 审计前置留痕、`rest.Server` 800/401 回调与立项 `handler.tpl` |
 | **Makefile 编排与工具链** | [10_makefile_and_toolchain.md](references/10_makefile_and_toolchain.md) | • 生成/Swagger/构建/打包容器 4 组标准 Target 与多服务通用骨架<br>• `.PHONY` 声明、真 Tab、`$$` 转义与 `DB_DSN` 环境变量防泄密 |
+| **立项拓扑与底座装配** | [11_bootstrap_and_assembly.md](references/11_bootstrap_and_assembly.md) | • Monorepo 分包防环拓扑、`etc/*.yaml` + `conf.UseEnv()` 基线<br>• `ServiceContext` 初始化/优雅释放与网关中间件标准串联链 |
