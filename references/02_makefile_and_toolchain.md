@@ -8,11 +8,11 @@
 
 ---
 
-## 2. 两组核心 Target 矩阵
+## 2. 核心 Target 矩阵
 
 | 分组 | 推荐 Target | 核心职责与强制约束 |
 | :--- | :--- | :--- |
-| **契约与持久化生成** | `gen-api` / `gen-rpc` / `gen-dao` / `gen-model` | `gen-api` 必带 `-home ./template --style go_zero`，多服务先 `[ -f ... ]` 判存在；`gen-dao` 调 `go run ./cmd/gen` |
+| **契约、Swagger 与持久化** | `gen-api` / `gen-rpc` / `gen-dao` / `gen-model` / `api-swagger` | `gen-api` 必带 `-home ./template --style go_zero`；`api-swagger` 用 `goctl-swagger` 导出可直接导入第三方 API 工具的 Swagger JSON；`gen-dao` 调 `go run ./cmd/gen` |
 | **依赖、编译与测试** | `tidy` / `build-all` / `build-<svc>` / `test` / `clean` | 编译产物统一输出 `bin/`，默认注入 `-ldflags="-s -w"`；`test` 默认带 `-race` |
 
 ---
@@ -20,7 +20,7 @@
 ## 3. 立项通用 `Makefile` 参考骨架（多服务通用脱敏版）
 
 ```makefile
-.PHONY: help tidy gen-api gen-rpc gen-dao gen-model build-all test clean
+.PHONY: help tidy gen-api gen-rpc gen-dao gen-model api-swagger build-all test clean
 
 GO        ?= go
 GOFLAGS   ?= -trimpath -ldflags="-s -w"
@@ -34,6 +34,7 @@ help:
 	@echo "  make gen-rpc        - 基于 *.proto 生成 gRPC 服务骨架"
 	@echo "  make gen-dao        - 生成 GORM Gen 强类型 DAO (需设置 APP_DB_DSN)"
 	@echo "  make gen-model      - 生成指定表 Model (make gen-model TABLE=orders)"
+	@echo "  make api-swagger    - 导出各微服务 Swagger JSON (供导入其他 API 工具)"
 	@echo "  make build-all      - 编译全部服务至 bin/"
 	@echo "  make test           - 运行竞态检测单元测试"
 	@echo "  make clean          - 清理 bin/ 构建产物"
@@ -66,6 +67,15 @@ gen-dao:
 gen-model:
 	@test -n "$(TABLE)" || (echo "用法: make gen-model TABLE=your_table" && exit 1)
 	@bash scripts/gen_model.sh "$(TABLE)"
+
+api-swagger:
+	@for s in $(SERVICES); do \
+		api_file=$$(find app/$$s -maxdepth 1 -name '*.api' | head -n 1); \
+		if [ -n "$$api_file" ]; then \
+			echo "--> 导出 $$s Swagger JSON"; \
+			goctl api plugin -p goctl-swagger="swagger -filename $$s.swagger.json" -api "$$api_file" -dir "app/$$s" || exit 1; \
+		fi; \
+	done
 
 build-all: tidy
 	@mkdir -p bin
