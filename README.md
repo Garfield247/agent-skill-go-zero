@@ -66,3 +66,45 @@
 
 ## 📄 开源协议 (License)
 本项目采用 [MIT License](LICENSE) 授权。
+
+## 🛡️ 配套自动化门禁 Hooks（可选增强，自包含零依赖）
+
+本技能内置 5 个纯 Python 标准库（`>= 3.9`，无需 `pip`/`jq`）门禁脚本于 `scripts/`（及 `skills/go-zero-development/scripts/`），可在 **Google Antigravity** 中提供物理级拦截保护（非 Antigravity 环境可跳过，纯靠 `SKILL.md` 规范约束即可）：
+
+| 脚本文件 | 触发时机 | 拦截保护职责 |
+| :--- | :--- | :--- |
+| `scripts/remind_go_zero_api.py` | `PreInvocation` | 编辑 `*.api` 后提醒同步执行 `Makefile` 代码生成 |
+| `scripts/check_go_zero_command.py` | `PreToolUse` (`run_command`) | 拦截裸跑 `goctl`，自动定位项目 `Makefile` 可用目标 |
+| `scripts/check_go_zero_api_comments.py` | `PreToolUse` (文件写入) | 强制 `.api` 出入参具名字段携带行尾中文/枚举/量纲注释 |
+| `scripts/check_go_zero_generated.py` | `PreToolUse` (文件写入) | 禁止直接手改 `goctl` 自动生成的 `internal/types/`、`internal/handler/` |
+| `scripts/check_go_swallow.py` | `PreToolUse` (文件写入) | 拦截 `.go` 中未显式豁免的空白标识符赋值（`_ :=`） |
+
+将以下片段合并至 `~/.gemini/config/hooks.json` 即可启用（假设本仓克隆于 `~/.gemini/config/skills/go-zero-development`）：
+
+```json
+{
+  "go-zero-workflow-guard": {
+    "PreInvocation": [
+      { "type": "command", "command": "./skills/go-zero-development/scripts/remind_go_zero_api.py", "timeout": 10 }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          { "type": "command", "command": "./skills/go-zero-development/scripts/check_go_zero_generated.py", "timeout": 10 },
+          { "type": "command", "command": "./skills/go-zero-development/scripts/check_go_zero_api_comments.py", "timeout": 10 },
+          { "type": "command", "command": "./skills/go-zero-development/scripts/check_go_swallow.py", "timeout": 10 }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          { "type": "command", "command": "./skills/go-zero-development/scripts/check_go_zero_command.py", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}
+```
+
+> 若需全套全局规则、自动技能路由（`auto_route_skills.py`）与全量开箱 `hooks.json`，请直接使用 [Garfield247/gemini-config](https://github.com/Garfield247/gemini-config)。
