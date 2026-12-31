@@ -8,12 +8,11 @@
 
 ---
 
-## 2. 四组标准 Target 矩阵
+## 2. 三组核心 Target 矩阵
 
 | 分组 | 推荐 Target | 核心职责与强制约束 |
 | :--- | :--- | :--- |
 | **契约与持久化生成** | `gen-api` / `gen-rpc` / `gen-dao` / `gen-model` | `gen-api` 必带 `-home ./template --style go_zero`，多服务先 `[ -f ... ]` 判存在；`gen-dao` 调 `go run ./cmd/gen` |
-| **契约格式化与文档** | `api-format` / `api-swagger` / `sync-doc` | `goctl api format` 统一契约风格；`goctl api plugin -p goctl-swagger` 导出后交 `cmd/` 同步工具并自动 `--clean` |
 | **依赖、编译与测试** | `tidy` / `build-all` / `build-<svc>` / `test` / `clean` | 编译产物统一输出 `bin/`，默认注入 `-ldflags="-s -w"`；`test` 默认带 `-race` |
 | **跨平台打包与容器** | `pack-linux` / `docker-build` / `docker-up` | `pack-linux` 转发 `scripts/pack_linux.sh`（隔离 `GOCACHE`）；`docker-build` 支持 `SERVICE=` 参数与按需 `go mod vendor` |
 
@@ -22,7 +21,7 @@
 ## 3. 立项通用 `Makefile` 参考骨架（多服务通用脱敏版）
 
 ```makefile
-.PHONY: help tidy gen-api gen-rpc gen-dao gen-model api-format api-swagger build-all test clean pack-linux docker-build
+.PHONY: help tidy gen-api gen-rpc gen-dao gen-model build-all test clean pack-linux docker-build
 
 GO        ?= go
 GOFLAGS   ?= -trimpath -ldflags="-s -w"
@@ -37,8 +36,6 @@ help:
 	@echo "  make gen-rpc        - 基于 *.proto 生成 gRPC 服务骨架"
 	@echo "  make gen-dao        - 生成 GORM Gen 强类型 DAO (需设置 APP_DB_DSN)"
 	@echo "  make gen-model      - 生成指定表 Model (make gen-model TABLE=orders)"
-	@echo "  make api-format     - 格式化全部 .api 契约文件"
-	@echo "  make api-swagger    - 导出各微服务 Swagger JSON"
 	@echo "  make build-all      - 编译全部服务至 bin/"
 	@echo "  make test           - 运行竞态检测单元测试"
 	@echo "  make pack-linux     - 交叉编译并打包 Linux (amd64) 运行包"
@@ -72,15 +69,6 @@ gen-dao:
 gen-model:
 	@test -n "$(TABLE)" || (echo "用法: make gen-model TABLE=your_table" && exit 1)
 	@bash scripts/gen_model.sh "$(TABLE)"
-
-api-format:
-	@for s in $(SERVICES); do [ -d "app/$$s" ] && goctl api format --dir "app/$$s"; done
-
-api-swagger:
-	@for s in $(SERVICES); do \
-		api_file=$$(find app/$$s -maxdepth 1 -name '*.api' | head -n 1); \
-		[ -n "$$api_file" ] && goctl api plugin -p goctl-swagger="swagger -filename $$s.swagger.json" -api "$$api_file" -dir "app/$$s"; \
-	done
 
 build-all: tidy
 	@mkdir -p bin
