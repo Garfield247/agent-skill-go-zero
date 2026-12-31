@@ -16,7 +16,7 @@
 严禁单 `.api` 堆砌全系统契约，遵循**“主入口纯 import（<30 行） + 按端分目录 + `@server(group)` 与物理目录 1:1 镜像”**：
 ```text
 app/{service}/
-├── api.api                              # 主入口聚合根 (仅 syntax/info 与 import "desc/...")
+├── {service_snake}.api                  # 主入口聚合根 (与 service 同名，如 api_server.api；仅 syntax/info 与 import "desc/...")
 └── desc/
     ├── common/common.api                # 公共字典与基础结构
     ├── admin/account.api, report.api    # 管理端领域 (group: admin_account -> internal/logic/admin_account/)

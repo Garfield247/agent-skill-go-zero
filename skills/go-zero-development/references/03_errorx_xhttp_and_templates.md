@@ -115,5 +115,5 @@ func {{.HandlerName}}(svcCtx *svc.ServiceContext) http.HandlerFunc {
 4. **立项 `Makefile` 强制绑定**：`gen-api` 目标必须固定传入 `-home ./template --style go_zero`：
 ```makefile
 gen-api:
-	goctl api go -api app/api-server/api.api -dir app/api-server -home ./template --style go_zero
+	goctl api go -api app/api-server/api_server.api -dir app/api-server -home ./template --style go_zero
 ```
