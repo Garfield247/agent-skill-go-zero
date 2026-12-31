@@ -49,6 +49,6 @@ description: >-
 | **数据库与统一 DAO** | [06_database_and_gorm.md](references/06_database_and_gorm.md) | • `pkg/dao -> pkg/query` 唯一边界与 GORM `default:1` 零值保护<br>• 软删 `1062` 原子复活、按月分表 `1146` 自愈与强类型 JSON 列 |
 | **Redis 与强类型 Hash** | [07_redis_and_locking.md](references/07_redis_and_locking.md) | • `redisx` 多环境/多租户具名 Key 构造与强制 TTL<br>• `HashStore` 读写三模态（防零值覆写/空键自愈）与 Lua 原子锁 |
 | **异步 Worker 与网关** | [08_workers_and_gateway.md](references/08_workers_and_gateway.md) | • 双触发批量削峰刷盘、优雅排空与 Redis ZSet 零慢查巡检<br>• 单调递增 `SeqID` 冷启动自愈、3 步 ACK 与 `pkg/schema` 载荷聚合 |
-| **错误、上下文与并发** | [09_concurrency_and_errors.md](references/09_concurrency_and_errors.md) | • 零 `_` 吞错、`pkg/ctxdata` 多源安全萃取 (`json.Number`/string/uint64)<br>• `pkg/client/inner` 内部 HTTP SDK 连接池与 `threading.GoSafe` |
+| **Context、错误与并发** | [09_concurrency_and_errors.md](references/09_concurrency_and_errors.md) | • `pkg/ctxdata` 多源萃取、零 `_` 吞错与 `GoSafeCtx` (`WithoutCancel`)<br>• `mr.Finish`、`go test -race` 与 `pkg/client/inner` 连接池 SDK |
 | **日志、脚本与优雅停机** | [10_logging_and_devops.md](references/10_logging_and_devops.md) | • 全链路 TraceID、5 大物理日志分流与敏感信息掩码<br>• `scripts/cmd/.scratch` 资产三分法、包级 `AGENTS.md` 与 K8s 退水 |
 | **Debug、Fixture 与 DoD** | [11_troubleshooting_and_dod.md](references/11_troubleshooting_and_dod.md) | • `goctl`/3000ms 超时/SSE/`httpx` 高频坑速查与 `pprof` 定位<br>• `sqlmock`+`httptest` 单测 Fixture、防 N+1 与 7 项交付核验清单 |
