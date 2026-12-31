@@ -2,7 +2,7 @@
 
 ## 1. 错误处理与零空白标识符红线 (Zero Blank Identifier)
 
-> 🚨 **核心红线**：生产代码（受 `check_go_swallow.sh` 钩子刚性拦截）**严禁使用 `_` 静默丢弃 `error` 或具有业务语义的返回值**；业务与 Logic 层**严禁主动调用 `panic()`**。
+> 🚨 **核心红线**：生产代码（受 `check_go_swallow.py` 钩子刚性拦截）**严禁使用 `_` 静默丢弃 `error` 或具有业务语义的返回值**；业务与 Logic 层**严禁主动调用 `panic()`**。
 
 - **解析与核心写操作 (`json.Unmarshal` / `time.Parse` / DB / Redis)**：失败必须立即阻断并使用 `fmt.Errorf("...: %w", err)` 携带业务上下文向上冒泡（或触发事务回滚），严禁放任零值流入深层逻辑；
 - **旁路异步动作（审计落库、非关键广播）**：允许不阻断主链路，但必须显式通过 `logx.WithContext(ctx).Errorf("[Module] action failed: id=%v, err=%v", id, err)` 留痕。

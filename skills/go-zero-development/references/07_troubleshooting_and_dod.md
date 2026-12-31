@@ -33,5 +33,5 @@
 - [ ] **唯一持久化边界**：`Logic` 仅通过 `pkg/dao`（或 `Model`）访问数据库，未向业务层暴露 `*gorm.DB`/`GenQuery`，无 `Updates(map[string]any)`；含非零 `default:` 列写零值已用显式字段 Map 并附 `sqlmock` 参数 `0` 断言；
 - [ ] **Redis 强类型治理**：Key 全部经 `pkg/util/redisx` 具名函数生成（带多租户维度与显式 TTL），Hash 存取经 `HashStore` 三模态隔离（无半残结构体全量 `HSet` 零值冲毁风险，空 Hash 具备 `EnsureDefaults/IsValid` 自愈）；
 - [ ] **领域枚举与雪花精度**：状态/类型列使用 `tinyint unsigned`（二元 `0/1`，多元从 `1` 起 `0` 为 `Unknown`）并绑定 `pkg/enums` 七件套；64 位雪花 ID 出参标 `json:",string"`（多态混合输入用 `schema.FlexUint64`）；
-- [ ] **响应脱敏与错误防吞**：`xhttp.Fail` 保持 `errors.As` 白名单放行（原生错误记日志并掩码）；无 `_` 静默吞错（通过 `check_go_swallow.sh`），`ctxdata` 采用多源安全萃取；
+- [ ] **响应脱敏与错误防吞**：`xhttp.Fail` 保持 `errors.As` 白名单放行（原生错误记日志并掩码）；无 `_` 静默吞错（通过 `check_go_swallow.py`），`ctxdata` 采用多源安全萃取；
 - [ ] **并发与脚本洁净**：后台协程使用 `threading.GoSafe` 或首行 `defer-recover`，临时探针脚本归入 `.scratch/` 未污染 `scripts/`，且 `go test -race ./...` 真实执行通过（Exit Code = 0）。

@@ -50,3 +50,4 @@ description: >-
 | **性能排障与交付 DoD** | [07_troubleshooting_and_dod.md](references/07_troubleshooting_and_dod.md) | • Data Race / `pprof` 协程泄漏排查、游标分页与防 N+1<br>• 多租户隔离安全红线与 10 项交付完成定义 (DoD) 自检表 |
 | **领域枚举七件套体系** | [08_domain_enums_system.md](references/08_domain_enums_system.md) | • `tinyint unsigned` 零值安全法则（二元 `0/1`，多元 `1` 起 `0` 留空）<br>• JSON / MySQL / Redis Hash 三栖序列化与业务谓词封装 |
 | **错误信封与立项模板** | [09_errorx_xhttp_and_templates.md](references/09_errorx_xhttp_and_templates.md) | • `pkg/errorx` 自适应状态码 (`200`/`0`) 与 `xhttp.Fail` 白名单脱敏<br>• 审计前置留痕、`rest.Server` 800/401 回调与立项 `handler.tpl` |
+| **Makefile 编排与工具链** | [10_makefile_and_toolchain.md](references/10_makefile_and_toolchain.md) | • 生成/Swagger/构建/打包容器 4 组标准 Target 与多服务通用骨架<br>• `.PHONY` 声明、真 Tab、`$$` 转义与 `DB_DSN` 环境变量防泄密 |
