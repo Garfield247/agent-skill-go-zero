@@ -45,7 +45,7 @@ description: >-
 | **Makefile 编排与工具链** | [02_makefile_and_toolchain.md](references/02_makefile_and_toolchain.md) | • 契约生成与编译测试 2 组核心 Target 及多服务通用骨架<br>• `.PHONY` 声明、真 Tab、`$$` 转义与 `DB_DSN` 环境变量防泄密 |
 | **错误信封与立项模板** | [03_errorx_xhttp_and_templates.md](references/03_errorx_xhttp_and_templates.md) | • `pkg/errorx` 自适应状态码 (`200`/`0`) 与 `xhttp.Fail` 白名单脱敏<br>• 审计前置留痕、`rest.Server` 800/401 回调与立项 `handler.tpl` |
 | **领域枚举七件套体系** | [04_domain_enums_system.md](references/04_domain_enums_system.md) | • `tinyint unsigned` 零值安全法则（二元 `0/1`，多元 `1` 起 `0` 留空）<br>• JSON / MySQL / Redis Hash 三栖序列化与业务谓词封装 |
-| **API 契约、校验与 zrpc** | [05_api_and_routing.md](references/05_api_and_routing.md) | • 双轨命名、模块化 `.api`、禁 Resp 套娃与全字段行尾注释<br>• 禁裸 Map/假 JSON、雪花 `json:",string"`、`httpx` 上传与 `zrpc` 透传 |
+| **API 契约、Swagger 与 zrpc** | [05_api_and_routing.md](references/05_api_and_routing.md) | • 双轨命名、模块化 `.api`、禁套娃与 Swagger 直导规范 (`swtags`/Tag/注释)<br>• 禁裸 Map/多维切片、雪花 `json:",string"`、`httpx` 校验与 `zrpc` 透传 |
 | **数据库与统一 DAO** | [06_database_and_gorm.md](references/06_database_and_gorm.md) | • `pkg/dao -> pkg/query` 唯一边界与 GORM `default:1` 零值保护<br>• 软删 `1062` 原子复活、按月分表 `1146` 自愈与强类型 JSON 列 |
 | **Redis 与强类型 Hash** | [07_redis_and_locking.md](references/07_redis_and_locking.md) | • `redisx` 多环境/多租户具名 Key 构造与强制 TTL<br>• `HashStore` 读写三模态（防零值覆写/空键自愈）与 Lua 原子锁 |
 | **异步 Worker 与网关** | [08_workers_and_gateway.md](references/08_workers_and_gateway.md) | • 双触发批量削峰刷盘、优雅排空与 Redis ZSet 零慢查巡检<br>• 单调递增 `SeqID` 冷启动自愈、3 步 ACK 与 `pkg/schema` 载荷聚合 |

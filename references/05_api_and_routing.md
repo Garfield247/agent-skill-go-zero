@@ -72,3 +72,18 @@ app/{service}/
 1. **校验与自定义中文报错**：`httpx.Parse` 会在反序列化后自动触发结构体自身的 `Validate() error` 方法，也可在启动期调用 `httpx.SetValidator(...)` 注入统一中文校验器；校验失败经 `xhttp.ParamError` 收口为 `CodeErrParam`（600）。
 2. **文件上传（`multipart/form-data`）**：上传接口不在 `.api` 中把二进制流写进 `types.*Req`，在自定义 Handler 中调用 `r.ParseMultipartForm` + `r.FormFile` 读取并校验体积上限与文件头魔数后再传 `io.Reader` / 元数据给 `Logic`。
 3. **`zrpc` 跨服务透传与错误还原**：`zrpc` 客户端/服务端默认超时仅 **`2000ms`**，慢调用需在 YAML 显式覆盖；客户端经 `zrpc.WithUnaryClientInterceptor` 将 `request_id` 与租户身份写入 gRPC `metadata`，服务端经 `s.AddUnaryInterceptors` 注入 `pkg/ctxdata` 并把 `*errorx.BusinessError` 编码为 `status.Error`，调用端还原透传防统一掩码成 500。
+
+---
+
+## 6. Swagger / OpenAPI 导出友好编写规范（直导 Apipost / Apifox / Postman）
+
+为保证 `.api` 经 `goctl-swagger` 导出后可直接无损导入第三方接口平台联调与生成文档，必须满足以下 6 条规范：
+
+1. **主入口 `info` 与路由 `@server` 完整**：主入口 `.api` 配齐 `info(title, desc, version)`；`@server` 声明完整 `prefix`，需要中文模块分组时补充 `swtags: "中文分组"`（保留 `group` 为 `snake_case` Go 包名）。
+2. **`@doc` 写清摘要与描述**：常规接口用 `@doc "接口中文标题"` 生成 Swagger `summary`；复杂接口用多行 `@doc ( summary: "..." description: "..." )` 补齐详细说明。
+3. **Tag 与行尾注释精准映射 Schema**：
+   - 每个字段行尾 `// 中文说明` 映射为 Swagger `description`；
+   - 合理使用 `go-zero` 标签：`optional`（区分 `required`）、`default=...`、`options=a|b`（生成 `enum`）、`range=[1:100]`（生成最值约束）与 `example=...`。
+4. **严格区分 `json` 与 `form` Tag（防 Content-Type 错乱）**：`goctl-swagger` 检测到任意字段含 `form` Tag 会把该接口标记为 `multipart/form-data`；因此 **POST/PUT/PATCH JSON 请求结构体严禁混入 `form:"..."`**，`form` 仅用于 GET Query 或文件上传表单。
+5. **禁匿名/弱类型与多维切片**：`interface{}` / `any` / `map` 会退化为无字段说明的空 `object`，多维切片（如 `[][]Struct`）会导出 `Format: "UNKNOWN"`；一律声明具名强类型 `Struct` 保证 `$ref` 模型树完整。
+6. **避免空壳与冲突命名**：所有跨模块共享 Req/Resp 类型命名保持全局唯一防合并导入时 `$ref` 覆盖；写接口无业务返参时直接省略 `returns (...)` 或明确返回空结构，不保留未使用的幽灵结构体。
