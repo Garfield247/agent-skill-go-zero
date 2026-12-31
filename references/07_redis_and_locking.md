@@ -34,7 +34,7 @@ func KeyLock(biz string, uniqueID any) string         { return buildKey("lock", 
 
 ### 2.1 强类型实体建模与枚举二进制契约 (`pkg/schema/`)
 - 所有 Redis Hash 实体统一归拢至 `pkg/schema/`，逐字段显式声明 `redis:"snake_case"` 标签（不落 Redis 的主键或内存派生字段省略 `redis` 标签或标 `redis:"-"`）；
-- 若结构体字段采用 `pkg/enums/` 强类型枚举，该枚举必须实现 `encoding.BinaryMarshaler` 与 `encoding.BinaryUnmarshaler`（见 `08_domain_enums_system.md`），否则 `go-redis/v9` 执行 `HSet` / `Scan` 运行时必报序列化失败。
+- 若结构体字段采用 `pkg/enums/` 强类型枚举，该枚举必须实现 `encoding.BinaryMarshaler` 与 `encoding.BinaryUnmarshaler`（见 `04_domain_enums_system.md`），否则 `go-redis/v9` 执行 `HSet` / `Scan` 运行时必报序列化失败。
 
 ### 2.2 🚨 写入三模态隔离铁律（严防全量 `HSet` 零值覆写事故）
 `go-redis/v9` 执行 `rdb.HSet(ctx, key, &struct)` 时**不会忽略零值字段**，若业务层构造仅含单个字段的半残结构体全量写入，会将线上并发计数或配置上限静默覆写为 `0`。`HashStore` 必须严格拆分三类写入方法：
